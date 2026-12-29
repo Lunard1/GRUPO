@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -19,8 +21,10 @@ import {
 import { CABRA_IMAGES } from '../assets';
 import { WHATSAPP_GROUP_URL } from '../constants';
 import { WhatsAppIcon } from './WhatsAppIcon';
-import { FloatingTools3D } from './FloatingTools3D';
 import { BrandLogosCarousel } from './BrandLogosCarousel';
+
+// Code-split Three.js scene into its own async chunk so initial hero paints immediately
+const FloatingTools3D = lazy(() => import('./FloatingTools3D'));
 
 const EASE_SMOOTH: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const INITIAL_MEMBERS = 2897;
@@ -33,32 +37,27 @@ const MEMBER_MONOGRAMS = [
   { initials: 'LC', bg: 'bg-[#1C1B18] text-[#A3A199]' },
 ];
 
-/** Kinetic character-by-character editorial reveal */
+/** Lightweight word-by-word kinetic editorial reveal */
 function KineticAccentPhrase({ text }: { text: string }) {
   const words = text.split(' ');
-  let charCounter = 0;
 
   return (
     <span className="text-[#FF6A1A] inline">
       {words.map((word, wIdx) => (
-        <span key={wIdx} className="inline-block whitespace-nowrap">
-          {word.split('').map((char, cIdx) => {
-            const delay = 0.22 + charCounter * 0.022;
-            charCounter += 1;
-            return (
-              <motion.span
-                key={cIdx}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.34, delay, ease: EASE_SMOOTH }}
-                className="inline-block"
-              >
-                {char}
-              </motion.span>
-            );
-          })}
-          {wIdx < words.length - 1 && <span>&nbsp;</span>}
-        </span>
+        <motion.span
+          key={wIdx}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.42,
+            delay: 0.2 + wIdx * 0.08,
+            ease: EASE_SMOOTH,
+          }}
+          className="inline-block whitespace-nowrap"
+        >
+          {word}
+          {wIdx < words.length - 1 ? '\u00A0' : ''}
+        </motion.span>
       ))}
     </span>
   );
@@ -69,7 +68,7 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-/** Interactive 3D magnetic-tilt showcase for the Cabrinha logo (100% clean, zero overlay text) */
+/** Interactive 3D magnetic-tilt showcase for the Cabrinha logo (WebP + JPEG fallback) */
 function HeroCabrinhaShowcase() {
   const cardRef = useRef<HTMLDivElement>(null);
   const mouseX = useMotionValue(0);
@@ -87,10 +86,8 @@ function HeroCabrinhaShowcase() {
   const handlePointerMove = (e: ReactMouseEvent<HTMLDivElement>) => {
     const rect = cardRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    mouseX.set(x);
-    mouseY.set(y);
+    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
+    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
   };
 
   const handlePointerLeave = () => {
@@ -101,9 +98,9 @@ function HeroCabrinhaShowcase() {
   return (
     <motion.div
       ref={cardRef}
-      initial={{ opacity: 0, scale: 0.92, y: 16 }}
+      initial={{ opacity: 0, scale: 0.94, y: 14 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 0.65, ease: EASE_SMOOTH }}
+      transition={{ duration: 0.55, ease: EASE_SMOOTH }}
       onMouseMove={handlePointerMove}
       onMouseLeave={handlePointerLeave}
       style={{ perspective: 1000 }}
@@ -120,12 +117,19 @@ function HeroCabrinhaShowcase() {
         className="relative rounded-[28px] p-[2px] bg-gradient-to-b from-[#FF6A1A]/85 via-[#F5B301]/40 to-[#2A2925] shadow-[0_28px_70px_-14px_rgba(0,0,0,0.85)]"
       >
         <div className="relative rounded-[26px] overflow-hidden bg-[#151513] aspect-square">
-          <img
-            src={CABRA_IMAGES.hero}
-            alt="Cabrinha das Ferramentas"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-top select-none"
-          />
+          <picture>
+            <source srcSet={CABRA_IMAGES.heroWebp} type="image/webp" />
+            <img
+              src={CABRA_IMAGES.heroJpg}
+              alt="Cabrinha das Ferramentas"
+              width={300}
+              height={300}
+              fetchPriority="high"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-top select-none"
+            />
+          </picture>
         </div>
       </motion.div>
     </motion.div>
@@ -136,6 +140,7 @@ export function SingleSection() {
   const actionSectionRef = useRef<HTMLDivElement>(null);
   const ctaCardRef = useRef<HTMLDivElement>(null);
   const [isCtaHighlighted, setIsCtaHighlighted] = useState(false);
+  const [mount3D, setMount3D] = useState(false);
   const [memberCount, setMemberCount] = useState<number>(() => {
     if (typeof window !== 'undefined') {
       const saved = sessionStorage.getItem('cabra_members_count_v2');
@@ -147,14 +152,32 @@ export function SingleSection() {
     return INITIAL_MEMBERS;
   });
 
-  // Organic session-persisted counter
+  // Defer mounting the Three.js WebGL background until right after Hero first paint
   useEffect(() => {
-    const interval = setInterval(() => {
+    if (typeof window === 'undefined') return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(() => setMount3D(true), {
+        timeout: 180,
+      });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+
+    const timer = window.setTimeout(() => setMount3D(true), 120);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Organic session-persisted counter (pauses when tab is hidden)
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (document.hidden) return;
       setMemberCount((prev) => {
         const next = Math.min(prev + 1, MAX_CAPACITY - 2);
-        if (typeof window !== 'undefined') {
-          sessionStorage.setItem('cabra_members_count_v2', next.toString());
-        }
+        sessionStorage.setItem('cabra_members_count_v2', next.toString());
         return next;
       });
     }, 9000);
@@ -177,7 +200,6 @@ export function SingleSection() {
       if (scrollEl) scrollEl.scrollTop = y;
     };
 
-    // Always begin cleanly at the very top so the lead sees the Cabrinha + 3D tools first
     setScrollTop(0);
     const resetRaf = requestAnimationFrame(() => setScrollTop(0));
 
@@ -194,14 +216,12 @@ export function SingleSection() {
       const targetNode = ctaCardRef.current || actionSectionRef.current;
       if (cancelled || !targetNode) return;
 
-      // Only cancel on intentional scroll/swipe once the glide actually starts
       window.addEventListener('wheel', cancelAutoScroll, { passive: true, once: true });
       window.addEventListener('touchmove', cancelAutoScroll, { passive: true, once: true });
       window.addEventListener('keydown', cancelAutoScroll, { once: true });
 
       const currentScrollY = window.scrollY || scrollEl?.scrollTop || 0;
       const rect = targetNode.getBoundingClientRect();
-      // Frame the text + CTA block cleanly in the lower-center with the brand strip visible just above
       const idealTopOffset = Math.max(24, (window.innerHeight - rect.height) * 0.56);
       const rawTargetY = rect.top + currentScrollY - idealTopOffset;
       const maxScroll = Math.max(
@@ -261,8 +281,12 @@ export function SingleSection() {
         id="inicio"
         className="w-full bg-[#0E0E0C] text-[#EDECE8] relative overflow-x-clip"
       >
-        {/* Full-screen Studio PBR Three.js Passing DeWalt Tools Background */}
-        <FloatingTools3D />
+        {/* Deferred Async 3D Passing DeWalt Tools Background */}
+        {mount3D && (
+          <Suspense fallback={null}>
+            <FloatingTools3D />
+          </Suspense>
+        )}
 
         {/* Subtle radial readability vignette keeping 3D tools vibrant along edges & center */}
         <div
@@ -270,9 +294,7 @@ export function SingleSection() {
           className="fixed inset-0 z-[1] pointer-events-none bg-radial from-[#0E0E0C]/55 via-[#0E0E0C]/25 to-[#0E0E0C]/65"
         />
 
-        {/* ================================================================= */}
-        {/* FLOATING HEADER: ONLY "FAZER PARTE" BUTTON                        */}
-        {/* ================================================================= */}
+        {/* FLOATING HEADER: ONLY "FAZER PARTE" BUTTON */}
         <header className="fixed inset-x-0 top-0 z-40 pointer-events-none px-4 sm:px-6 lg:px-8 pt-3.5 sm:pt-5">
           <div className="max-w-[1160px] mx-auto flex items-center justify-end">
             <motion.a
@@ -289,9 +311,7 @@ export function SingleSection() {
           </div>
         </header>
 
-        {/* ================================================================= */}
-        {/* SINGLE CONTINUOUS VERTICAL HERO -> AUTO-GLIDE TO ACTION BUTTON    */}
-        {/* ================================================================= */}
+        {/* SINGLE CONTINUOUS VERTICAL HERO -> AUTO-GLIDE TO ACTION BUTTON */}
         <main className="relative z-10">
           <section
             id="cabra-whatsapp-section"
@@ -305,9 +325,9 @@ export function SingleSection() {
 
               <motion.h1
                 id="main-title"
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.08, ease: EASE_SMOOTH }}
+                transition={{ duration: 0.5, delay: 0.06, ease: EASE_SMOOTH }}
                 className="font-display font-semibold text-[#EDECE8] tracking-[-0.035em] leading-[1.03] text-balance max-w-[820px] mb-6 drop-shadow-[0_6px_28px_rgba(14,14,12,0.85)]"
                 style={{ fontSize: 'clamp(2.15rem, 5.1vw, 4.35rem)' }}
               >
@@ -326,7 +346,7 @@ export function SingleSection() {
                 aria-label="Rolar para o botão do WhatsApp"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.6, ease: EASE_SMOOTH }}
+                transition={{ delay: 0.35, duration: 0.55, ease: EASE_SMOOTH }}
                 className="mt-3 inline-flex flex-col items-center gap-2 text-[#A3A199] hover:text-[#EDECE8] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A1A] rounded-full p-2"
               >
                 <span className="w-[22px] h-[36px] rounded-full border border-[#3E3C36] bg-[#151513]/80 flex justify-center pt-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.45)]">
@@ -348,15 +368,14 @@ export function SingleSection() {
               ref={actionSectionRef}
               className="min-h-[82dvh] flex flex-col items-center justify-center text-center pt-4 pb-20 sm:pb-28"
             >
-              {/* Animated Monochrome Tool Brand Logos Carousel */}
               <BrandLogosCarousel />
 
               <motion.div
                 ref={ctaCardRef}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.55, ease: EASE_SMOOTH }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.5, ease: EASE_SMOOTH }}
                 className="w-full max-w-[660px] rounded-3xl bg-[#151513]/92 border border-[#2A2925] px-5 py-8 sm:px-10 sm:py-11 shadow-[0_28px_80px_rgba(0,0,0,0.75)] flex flex-col items-center"
               >
                 <p

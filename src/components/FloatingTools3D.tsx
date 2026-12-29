@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -6,71 +6,63 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const _mouseTarget = new THREE.Vector2(0, 0);
 const _mouseCurrent = new THREE.Vector2(0, 0);
 
-/** Procedural CanvasTexture for industrial "20V MAX XR" side nameplate */
+/** Compact procedural CanvasTexture (256x96) for industrial "20V MAX XR" nameplate */
 function createToolBadgeTexture(
   bgHex: string,
   accentHex: string,
   title: string,
   subtitle: string,
-  maxAnisotropy: number
+  anisotropy: number
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 192;
+  canvas.width = 256;
+  canvas.height = 96;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.fillStyle = bgHex;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Subtle brushed grain lines
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    for (let y = 0; y < canvas.height; y += 6) {
-      ctx.fillRect(0, y, canvas.width, 2);
-    }
-
-    // Crisp side accent stripe
     ctx.fillStyle = accentHex;
-    ctx.fillRect(0, 0, 26, canvas.height);
-    ctx.fillRect(canvas.width - 14, 0, 14, canvas.height);
+    ctx.fillRect(0, 0, 14, canvas.height);
+    ctx.fillRect(canvas.width - 8, 0, 8, canvas.height);
 
-    // Bold industrial stencil label
     ctx.fillStyle = '#0D0D0C';
-    ctx.font = '900 72px system-ui, -apple-system, sans-serif';
+    ctx.font = '900 36px system-ui, -apple-system, sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.fillText(title, 48, 80);
+    ctx.fillText(title, 24, 40);
 
     ctx.fillStyle = '#1C1B18';
-    ctx.font = '700 32px ui-monospace, monospace';
-    ctx.fillText(subtitle, 50, 142);
+    ctx.font = '700 16px ui-monospace, monospace';
+    ctx.fillText(subtitle, 25, 72);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
+  tex.anisotropy = anisotropy;
   tex.needsUpdate = true;
   return tex;
 }
 
-/** Procedural CanvasTexture for knurled dark steel chuck grip */
-function createKnurlTexture(maxAnisotropy: number): THREE.CanvasTexture {
+/** Compact procedural CanvasTexture (128x128) for knurled steel chuck grip */
+function createKnurlTexture(anisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 128;
+  canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.fillStyle = '#222220';
-    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillRect(0, 0, 128, 128);
     ctx.strokeStyle = '#3B3B38';
-    ctx.lineWidth = 3;
-    for (let i = -256; i < 512; i += 14) {
+    ctx.lineWidth = 2;
+    for (let i = -128; i < 256; i += 10) {
       ctx.beginPath();
       ctx.moveTo(i, 0);
-      ctx.lineTo(i + 256, 256);
+      ctx.lineTo(i + 128, 128);
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.moveTo(i + 256, 0);
-      ctx.lineTo(i, 256);
+      ctx.moveTo(i + 128, 0);
+      ctx.lineTo(i, 128);
       ctx.stroke();
     }
   }
@@ -79,46 +71,44 @@ function createKnurlTexture(maxAnisotropy: number): THREE.CanvasTexture {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(3, 1);
-  tex.anisotropy = maxAnisotropy;
+  tex.anisotropy = anisotropy;
   tex.needsUpdate = true;
   return tex;
 }
 
-/** Procedural CanvasTexture for circular saw blade face markings */
-function createBladeTexture(maxAnisotropy: number): THREE.CanvasTexture {
+/** Compact procedural CanvasTexture (256x256) for circular saw blade face markings */
+function createBladeTexture(anisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 256;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.fillStyle = '#B8BDC4';
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillRect(0, 0, 256, 256);
 
-    // Concentric brushed steel lathe rings
-    for (let r = 40; r < 250; r += 8) {
+    for (let r = 20; r < 124; r += 6) {
       ctx.beginPath();
-      ctx.arc(256, 256, r, 0, Math.PI * 2);
-      ctx.strokeStyle = r % 16 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(20,20,22,0.12)';
-      ctx.lineWidth = 2;
+      ctx.arc(128, 128, r, 0, Math.PI * 2);
+      ctx.strokeStyle = r % 12 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(20,20,22,0.12)';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     }
 
-    // Industrial yellow & black ring accent
     ctx.beginPath();
-    ctx.arc(256, 256, 138, 0, Math.PI * 2);
+    ctx.arc(128, 128, 69, 0, Math.PI * 2);
     ctx.strokeStyle = '#F5B301';
-    ctx.lineWidth = 18;
+    ctx.lineWidth = 9;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(256, 256, 94, 0, Math.PI * 2);
+    ctx.arc(128, 128, 47, 0, Math.PI * 2);
     ctx.strokeStyle = '#151513';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 3;
     ctx.stroke();
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
+  tex.anisotropy = anisotropy;
   tex.needsUpdate = true;
   return tex;
 }
@@ -137,23 +127,19 @@ interface ToolMaterials {
   bladeFace: THREE.MeshStandardMaterial;
 }
 
-/**
- * 1. Composite 11-Part Procedural DeWalt 20V MAX Brushless Drill / Parafusadeira
- */
+/** 1. Composite Procedural DeWalt 20V MAX Brushless Drill / Parafusadeira */
 function buildDewaltDrill(mats: ToolMaterials): {
   group: THREE.Group;
   spinner: THREE.Object3D;
 } {
   const group = new THREE.Group();
 
-  // 1) Main horizontal yellow motor barrel (beveled extruded profile)
-  const bodyGeo = new THREE.CylinderGeometry(0.32, 0.34, 1.38, 20);
+  const bodyGeo = new THREE.CylinderGeometry(0.32, 0.34, 1.38, 14);
   bodyGeo.rotateZ(Math.PI / 2);
   const body = new THREE.Mesh(bodyGeo, mats.dewaltYellow);
   body.position.set(0, 0.42, 0);
   group.add(body);
 
-  // 2) Top rubberized overmold ridge + speed switch
   const topOvermold = new THREE.Mesh(
     new THREE.BoxGeometry(1.12, 0.14, 0.42),
     mats.matteRubber
@@ -168,16 +154,14 @@ function buildDewaltDrill(mats: ToolMaterials): {
   speedSwitch.position.set(0.06, 0.81, 0);
   group.add(speedSwitch);
 
-  // 3) Rear brushed cooling cap + vents
   const rearCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.28, 0.32, 0.2, 18),
+    new THREE.CylinderGeometry(0.28, 0.32, 0.2, 14),
     mats.darkPolymer
   );
   rearCap.rotation.z = Math.PI / 2;
   rearCap.position.set(-0.75, 0.42, 0);
   group.add(rearCap);
 
-  // 4) Side 20V MAX XR nameplate plaques (both sides)
   const plaqueGeo = new THREE.BoxGeometry(0.72, 0.25, 0.03);
   const plaqueFront = new THREE.Mesh(plaqueGeo, mats.dewaltDecal);
   plaqueFront.position.set(-0.08, 0.42, 0.32);
@@ -188,7 +172,6 @@ function buildDewaltDrill(mats: ToolMaterials): {
   plaqueBack.position.set(-0.08, 0.42, -0.32);
   group.add(plaqueBack);
 
-  // 5) Ergonomic angled pistol grip (extruded beveled silhouette)
   const gripShape = new THREE.Shape();
   gripShape.moveTo(-0.22, 0.28);
   gripShape.lineTo(0.24, 0.28);
@@ -201,14 +184,13 @@ function buildDewaltDrill(mats: ToolMaterials): {
     bevelEnabled: true,
     bevelThickness: 0.06,
     bevelSize: 0.05,
-    bevelSegments: 3,
+    bevelSegments: 2,
   });
   gripGeo.center();
   const grip = new THREE.Mesh(gripGeo, mats.matteRubber);
   grip.position.set(-0.18, -0.18, 0);
   group.add(grip);
 
-  // Yellow side trim strip on grip
   const gripTrim = new THREE.Mesh(
     new THREE.BoxGeometry(0.14, 0.72, 0.44),
     mats.dewaltYellow
@@ -217,7 +199,6 @@ function buildDewaltDrill(mats: ToolMaterials): {
   gripTrim.position.set(-0.22, -0.18, 0);
   group.add(gripTrim);
 
-  // 6) Trigger switch
   const trigger = new THREE.Mesh(
     new THREE.BoxGeometry(0.22, 0.22, 0.14),
     mats.triggerRed
@@ -226,7 +207,6 @@ function buildDewaltDrill(mats: ToolMaterials): {
   trigger.position.set(0.16, 0.04, 0);
   group.add(trigger);
 
-  // 7) Chunky 20V MAX XR Lithium Battery Pack at base
   const batteryBase = new THREE.Mesh(
     new THREE.BoxGeometry(1.18, 0.42, 0.68),
     mats.darkPolymer
@@ -241,7 +221,6 @@ function buildDewaltDrill(mats: ToolMaterials): {
   batteryRail.position.set(-0.12, -0.64, 0);
   group.add(batteryRail);
 
-  // Glowing 3-bar LED worklight + battery indicator
   const workLed = new THREE.Mesh(
     new THREE.BoxGeometry(0.08, 0.1, 0.14),
     mats.ledGlow
@@ -249,9 +228,8 @@ function buildDewaltDrill(mats: ToolMaterials): {
   workLed.position.set(0.48, -0.66, 0);
   group.add(workLed);
 
-  // 8) Torque clutch ring + spinning keyless chuck + hex drill bit
   const clutchRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.3, 0.31, 0.26, 20),
+    new THREE.CylinderGeometry(0.3, 0.31, 0.26, 14),
     mats.darkPolymer
   );
   clutchRing.rotation.z = Math.PI / 2;
@@ -262,7 +240,7 @@ function buildDewaltDrill(mats: ToolMaterials): {
   spinner.position.set(0.92, 0.42, 0);
 
   const chuck = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.22, 0.27, 0.46, 20),
+    new THREE.CylinderGeometry(0.22, 0.27, 0.46, 14),
     mats.knurledSteel
   );
   chuck.rotation.z = Math.PI / 2;
@@ -270,14 +248,13 @@ function buildDewaltDrill(mats: ToolMaterials): {
   spinner.add(chuck);
 
   const chuckNose = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.11, 0.2, 0.16, 16),
+    new THREE.CylinderGeometry(0.11, 0.2, 0.16, 12),
     mats.brushedSteel
   );
   chuckNose.rotation.z = Math.PI / 2;
   chuckNose.position.x = 0.52;
   spinner.add(chuckNose);
 
-  // Hex drill bit + spiral flutes
   const drillBit = new THREE.Mesh(
     new THREE.CylinderGeometry(0.045, 0.045, 0.85, 6),
     mats.chromeVanadium
@@ -295,20 +272,16 @@ function buildDewaltDrill(mats: ToolMaterials): {
   spinner.add(bitTip);
 
   group.add(spinner);
-
   return { group, spinner };
 }
 
-/**
- * 2. Composite 9-Part Procedural DeWalt Circular Saw / Serra Circular 7-1/4"
- */
+/** 2. Composite Procedural DeWalt Circular Saw / Serra Circular 7-1/4" */
 function buildCircularSaw(mats: ToolMaterials): {
   group: THREE.Group;
   spinner: THREE.Object3D;
 } {
   const group = new THREE.Group();
 
-  // 1) Heavy-gauge beveled aluminum base shoe plate
   const shoe = new THREE.Mesh(
     new THREE.BoxGeometry(1.75, 0.08, 0.98),
     mats.brushedSteel
@@ -316,7 +289,6 @@ function buildCircularSaw(mats: ToolMaterials): {
   shoe.position.set(0, -0.35, 0);
   group.add(shoe);
 
-  // 2) Upper half-moon aluminum blade shroud
   const guardShape = new THREE.Shape();
   guardShape.absarc(0, 0, 0.72, 0, Math.PI, false);
   guardShape.lineTo(-0.72, -0.05);
@@ -329,15 +301,15 @@ function buildCircularSaw(mats: ToolMaterials): {
     bevelThickness: 0.04,
     bevelSize: 0.03,
     bevelSegments: 2,
+    curveSegments: 14,
   });
   guardGeo.center();
   const guard = new THREE.Mesh(guardGeo, mats.brushedSteel);
   guard.position.set(0.06, 0.18, 0.24);
   group.add(guard);
 
-  // 3) Side DeWalt yellow cylindrical motor housing
   const motor = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.32, 0.34, 0.84, 20),
+    new THREE.CylinderGeometry(0.32, 0.34, 0.84, 14),
     mats.dewaltYellow
   );
   motor.rotation.x = Math.PI / 2;
@@ -345,16 +317,15 @@ function buildCircularSaw(mats: ToolMaterials): {
   group.add(motor);
 
   const motorCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.28, 0.32, 0.16, 18),
+    new THREE.CylinderGeometry(0.28, 0.32, 0.16, 14),
     mats.darkPolymer
   );
   motorCap.rotation.x = Math.PI / 2;
   motorCap.position.set(-0.08, 0.22, -0.74);
   group.add(motorCap);
 
-  // 4) Rear ergonomic D-handle + front pommel grip
   const handleArch = new THREE.Mesh(
-    new THREE.TorusGeometry(0.34, 0.085, 12, 20, Math.PI),
+    new THREE.TorusGeometry(0.34, 0.085, 8, 16, Math.PI),
     mats.matteRubber
   );
   handleArch.position.set(-0.56, 0.44, -0.04);
@@ -362,14 +333,13 @@ function buildCircularSaw(mats: ToolMaterials): {
   group.add(handleArch);
 
   const frontPommel = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.11, 0.13, 0.42, 14),
+    new THREE.CylinderGeometry(0.11, 0.13, 0.42, 10),
     mats.matteRubber
   );
   frontPommel.rotation.z = -0.35;
   frontPommel.position.set(0.56, 0.56, -0.1);
   group.add(frontPommel);
 
-  // 5) Compact 20V battery pack at rear
   const pack = new THREE.Mesh(
     new THREE.BoxGeometry(0.68, 0.32, 0.52),
     mats.darkPolymer
@@ -384,11 +354,10 @@ function buildCircularSaw(mats: ToolMaterials): {
   packAccent.position.set(-0.78, 0.22, -0.04);
   group.add(packAccent);
 
-  // 6) Spinning 24-tooth tungsten-carbide saw blade
   const spinner = new THREE.Group();
   spinner.position.set(0.06, -0.06, 0.24);
 
-  const teethCount = 24;
+  const teethCount = 20;
   const bladeShape = new THREE.Shape();
   for (let i = 0; i < teethCount; i++) {
     const a1 = (i / teethCount) * Math.PI * 2;
@@ -411,18 +380,15 @@ function buildCircularSaw(mats: ToolMaterials): {
     bevelEnabled: false,
   });
   bladeGeo.center();
-  const bladeMesh = new THREE.Mesh(bladeGeo, mats.chromeVanadium);
-  spinner.add(bladeMesh);
+  spinner.add(new THREE.Mesh(bladeGeo, mats.chromeVanadium));
 
-  // Painted circular face graphic disc
   const faceDisc = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.54, 0.54, 0.042, 28),
+    new THREE.CylinderGeometry(0.54, 0.54, 0.042, 20),
     mats.bladeFace
   );
   faceDisc.rotation.x = Math.PI / 2;
   spinner.add(faceDisc);
 
-  // Arbor bolt
   const arbor = new THREE.Mesh(
     new THREE.CylinderGeometry(0.11, 0.11, 0.09, 6),
     mats.darkPolymer
@@ -431,22 +397,18 @@ function buildCircularSaw(mats: ToolMaterials): {
   spinner.add(arbor);
 
   group.add(spinner);
-
   return { group, spinner };
 }
 
-/**
- * 3. Composite 8-Part Industrial Angle Grinder / Esmerilhadeira Angular
- */
+/** 3. Composite Industrial Angle Grinder / Esmerilhadeira Angular */
 function buildAngleGrinder(mats: ToolMaterials): {
   group: THREE.Group;
   spinner: THREE.Object3D;
 } {
   const group = new THREE.Group();
 
-  // 1) Long cylindrical ergonomic body (vibrant orange + matte rubber grip)
   const body = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.24, 0.22, 1.56, 20),
+    new THREE.CylinderGeometry(0.24, 0.22, 1.56, 14),
     mats.cabraOrange
   );
   body.rotation.z = Math.PI / 2;
@@ -454,23 +416,21 @@ function buildAngleGrinder(mats: ToolMaterials): {
   group.add(body);
 
   const gripSleeve = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.255, 0.245, 0.82, 20),
+    new THREE.CylinderGeometry(0.255, 0.245, 0.82, 14),
     mats.matteRubber
   );
   gripSleeve.rotation.z = Math.PI / 2;
   gripSleeve.position.set(-0.48, 0.16, 0);
   group.add(gripSleeve);
 
-  // Rear vent tail
   const tail = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.22, 0.26, 16),
+    new THREE.CylinderGeometry(0.18, 0.22, 0.26, 12),
     mats.darkPolymer
   );
   tail.rotation.z = Math.PI / 2;
   tail.position.set(-1.22, 0.16, 0);
   group.add(tail);
 
-  // 2) Die-cast aluminum right-angle gearbox head
   const gearHead = new THREE.Mesh(
     new THREE.BoxGeometry(0.54, 0.44, 0.46),
     mats.brushedSteel
@@ -478,17 +438,15 @@ function buildAngleGrinder(mats: ToolMaterials): {
   gearHead.position.set(0.62, 0.16, 0);
   group.add(gearHead);
 
-  // Spindle lock button
   const lockBtn = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.08, 0.08, 12),
+    new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10),
     mats.triggerRed
   );
   lockBtn.position.set(0.64, 0.41, 0);
   group.add(lockBtn);
 
-  // 3) Side auxiliary anti-vibration handle
   const sideHandle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.085, 0.105, 0.88, 14),
+    new THREE.CylinderGeometry(0.085, 0.105, 0.88, 10),
     mats.matteRubber
   );
   sideHandle.rotation.x = Math.PI / 2;
@@ -496,91 +454,74 @@ function buildAngleGrinder(mats: ToolMaterials): {
   sideHandle.position.set(0.54, 0.12, 0.64);
   group.add(sideHandle);
 
-  // 4) Half-circle steel spark guard
   const guard = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.68, 0.68, 0.14, 24, 1, true, Math.PI * 0.45, Math.PI * 1.1),
+    new THREE.CylinderGeometry(0.68, 0.68, 0.14, 18, 1, true, Math.PI * 0.45, Math.PI * 1.1),
     mats.darkPolymer
   );
   guard.position.set(0.64, -0.22, 0);
   group.add(guard);
 
-  // 5) Spinning abrasive cutting disc + center flange
   const spinner = new THREE.Group();
   spinner.position.set(0.64, -0.24, 0);
 
-  const disc = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.62, 0.62, 0.04, 32),
-    mats.darkPolymer
+  spinner.add(
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.62, 0.62, 0.04, 22),
+      mats.darkPolymer
+    )
   );
-  spinner.add(disc);
 
   const discRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.42, 0.025, 8, 28),
+    new THREE.TorusGeometry(0.42, 0.025, 6, 20),
     mats.cabraOrange
   );
   discRing.rotation.x = Math.PI / 2;
   discRing.position.y = -0.02;
   spinner.add(discRing);
 
-  const flange = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.14, 0.14, 0.09, 16),
-    mats.chromeVanadium
+  spinner.add(
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 0.09, 12),
+      mats.chromeVanadium
+    )
   );
-  spinner.add(flange);
 
   group.add(spinner);
-
   return { group, spinner };
 }
 
-/**
- * 4. Composite Forged Chrome-Vanadium Combination Wrench / Chave Combinada
- */
+/** 4. Composite Forged Chrome-Vanadium Combination Wrench / Chave Combinada */
 function buildCombinationWrench(mats: ToolMaterials): THREE.Group {
   const group = new THREE.Group();
 
-  // Forged flat I-beam shaft
-  const shaft = new THREE.Mesh(
-    new THREE.BoxGeometry(1.72, 0.2, 0.09),
-    mats.chromeVanadium
+  group.add(
+    new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.2, 0.09), mats.chromeVanadium)
   );
-  group.add(shaft);
+  group.add(
+    new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.09, 0.105), mats.brushedSteel)
+  );
 
-  // Recessed grip groove on both faces
-  const groove = new THREE.Mesh(
-    new THREE.BoxGeometry(1.18, 0.09, 0.105),
-    mats.brushedSteel
-  );
-  group.add(groove);
-
-  // Open U-jaw head on +X end
-  const jawLeft = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.13, 0.13),
-    mats.chromeVanadium
-  );
+  const jawGeo = new THREE.BoxGeometry(0.42, 0.13, 0.13);
+  const jawLeft = new THREE.Mesh(jawGeo, mats.chromeVanadium);
   jawLeft.position.set(1.02, 0.16, 0);
   jawLeft.rotation.z = 0.28;
   group.add(jawLeft);
 
-  const jawRight = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.13, 0.13),
-    mats.chromeVanadium
-  );
+  const jawRight = new THREE.Mesh(jawGeo, mats.chromeVanadium);
   jawRight.position.set(1.02, -0.16, 0);
   jawRight.rotation.z = -0.28;
   group.add(jawRight);
 
   const jawNeck = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.24, 0.24, 0.13, 16),
+    new THREE.CylinderGeometry(0.24, 0.24, 0.13, 12),
     mats.chromeVanadium
   );
   jawNeck.rotation.x = Math.PI / 2;
   jawNeck.position.set(0.84, 0, 0);
   group.add(jawNeck);
 
-  // 12-point ring head on -X end
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.22, 0.075, 12, 12),
+    new THREE.TorusGeometry(0.22, 0.075, 8, 12),
     mats.chromeVanadium
   );
   ring.position.set(-0.98, 0, 0);
@@ -592,11 +533,11 @@ function buildCombinationWrench(mats: ToolMaterials): THREE.Group {
 interface FloatingActor {
   root: THREE.Group;
   spinner?: THREE.Object3D;
+  spinAxis: 'x' | 'y' | 'z';
   spinSpeed: number;
   direction: 1 | -1;
   speedX: number;
   baseY: number;
-  baseZ: number;
   bobAmp: number;
   bobFreq: number;
   phase: number;
@@ -607,13 +548,14 @@ interface FloatingActor {
 }
 
 /**
- * FloatingTools3D
+ * FloatingTools3D (Lazy-Loaded & Mobile/Battery-Optimized)
  * Full-bleed Studio PBR Three.js scene with passing procedural 3D DeWalt-style
- * power tools (20V Brushless Drill, Circular Saw, Angle Grinder, Chrome-Vanadium Wrenches)
- * and instanced floating hex hardware gliding across depth lanes.
+ * power tools. Automatically caps DPR on mobile/low-end GPUs, pauses cleanly
+ * when the browser tab is hidden, and respects prefers-reduced-motion / Save-Data.
  */
 export function FloatingTools3D() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -622,6 +564,15 @@ export function FloatingTools3D() {
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const saveData = Boolean(
+      (navigator as Navigator & { connection?: { saveData?: boolean } })
+        .connection?.saveData
+    );
+    const isLowEnd =
+      typeof navigator !== 'undefined' &&
+      typeof navigator.hardwareConcurrency === 'number' &&
+      navigator.hardwareConcurrency <= 4;
 
     // Detect software WebGL (SwiftShader / llvmpipe / WARP) via GPU renderer string
     const isSoftwareGl = (() => {
@@ -640,24 +591,31 @@ export function FloatingTools3D() {
 
     let width = container.clientWidth || window.innerWidth;
     let height = container.clientHeight || window.innerHeight;
+    const isMobile = width < 640;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl && !isMobile,
+        alpha: true,
+        powerPreference: isMobile ? 'default' : 'high-performance',
+      });
+    } catch {
+      return;
+    }
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x0e0e0c, 0.042);
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 80);
-    camera.position.set(0, 0.2, 13.5);
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 70);
+    camera.position.set(0, 0.2, isMobile ? 16.5 : 13.5);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      alpha: true,
-      powerPreference: 'high-performance',
-    });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
-    renderer.setPixelRatio(
-      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
-    );
+
+    const dprCap = isSoftwareGl ? 1 : isMobile || isLowEnd ? 1.25 : 1.5;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
     renderer.setSize(width, height);
     renderer.setClearColor(0x0e0e0c, 0);
 
@@ -669,49 +627,45 @@ export function FloatingTools3D() {
     scene.environment = envTarget.texture;
     pmremGenerator.dispose();
 
-    // Warm / Cool 3-point Studio Lighting Rig
-    const hemiLight = new THREE.HemisphereLight(0x88a2c4, 0x1a1510, 0.9);
+    // Warm / Cool Studio Lighting Rig (3 lights for lean shader cost)
+    const hemiLight = new THREE.HemisphereLight(0x88a2c4, 0x1a1510, 0.95);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffe1b8, 2.2);
+    const keyLight = new THREE.DirectionalLight(0xffe1b8, 2.3);
     keyLight.position.set(8, 10, 9);
     scene.add(keyLight);
 
-    const orangeRim = new THREE.DirectionalLight(0xff6a1a, 2.6);
+    const orangeRim = new THREE.DirectionalLight(0xff6a1a, 2.7);
     orangeRim.position.set(-9, -4, 5);
     scene.add(orangeRim);
 
-    const topRim = new THREE.PointLight(0xffae34, 18, 28);
-    topRim.position.set(0, 6, 4);
-    scene.add(topRim);
-
-    // Procedural Textures
-    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    // Compact Procedural Textures (4x less VRAM)
+    const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const dewaltBadgeTex = createToolBadgeTexture(
       '#F5B301',
       '#141412',
       '20V MAX',
       'XR BRUSHLESS',
-      maxAniso
+      aniso
     );
-    const knurlTex = createKnurlTexture(maxAniso);
-    const bladeTex = createBladeTexture(maxAniso);
+    const knurlTex = createKnurlTexture(aniso);
+    const bladeTex = createBladeTexture(aniso);
 
-    // Shared PBR Material Library (varied roughness >= 0.25 across adjacent parts)
+    // Shared PBR Material Library
     const mats: ToolMaterials = {
       dewaltYellow: new THREE.MeshPhysicalMaterial({
         color: 0xf5b301,
         roughness: 0.26,
         metalness: 0.08,
-        clearcoat: 0.72,
-        clearcoatRoughness: 0.2,
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.22,
       }),
       cabraOrange: new THREE.MeshPhysicalMaterial({
         color: 0xff6a1a,
         roughness: 0.28,
         metalness: 0.1,
-        clearcoat: 0.68,
-        clearcoatRoughness: 0.22,
+        clearcoat: 0.6,
+        clearcoatRoughness: 0.24,
       }),
       matteRubber: new THREE.MeshStandardMaterial({
         color: 0x1c1b19,
@@ -727,7 +681,6 @@ export function FloatingTools3D() {
         color: 0xa7aeb8,
         roughness: 0.24,
         metalness: 0.92,
-        clearcoat: 0.15,
       }),
       chromeVanadium: new THREE.MeshPhysicalMaterial({
         color: 0xd9dfe8,
@@ -747,7 +700,7 @@ export function FloatingTools3D() {
       ledGlow: new THREE.MeshStandardMaterial({
         color: 0xfff0c2,
         emissive: 0xffb347,
-        emissiveIntensity: 2.2,
+        emissiveIntensity: 2.0,
         roughness: 0.2,
       }),
       dewaltDecal: new THREE.MeshStandardMaterial({
@@ -762,7 +715,7 @@ export function FloatingTools3D() {
       }),
     };
 
-    // Build passing 3D Tool Fleet across layered depth lanes
+    // Build passing 3D Tool Fleet
     const actors: FloatingActor[] = [];
 
     const drillHero = buildDewaltDrill(mats);
@@ -773,11 +726,11 @@ export function FloatingTools3D() {
     actors.push({
       root: drillHero.group,
       spinner: drillHero.spinner,
+      spinAxis: 'x',
       spinSpeed: 3.4,
       direction: 1,
       speedX: 1.05,
       baseY: 2.5,
-      baseZ: 1.4,
       bobAmp: 0.35,
       bobFreq: 0.85,
       phase: 0.2,
@@ -795,11 +748,11 @@ export function FloatingTools3D() {
     actors.push({
       root: sawHero.group,
       spinner: sawHero.spinner,
+      spinAxis: 'z',
       spinSpeed: -4.2,
       direction: -1,
       speedX: 0.92,
       baseY: -2.35,
-      baseZ: 0.8,
       bobAmp: 0.32,
       bobFreq: 0.72,
       phase: 1.7,
@@ -817,11 +770,11 @@ export function FloatingTools3D() {
     actors.push({
       root: grinderMid.group,
       spinner: grinderMid.spinner,
+      spinAxis: 'y',
       spinSpeed: 5.0,
       direction: -1,
       speedX: 0.78,
       baseY: 3.65,
-      baseZ: -2.4,
       bobAmp: 0.28,
       bobFreq: 0.95,
       phase: 3.1,
@@ -839,11 +792,11 @@ export function FloatingTools3D() {
     actors.push({
       root: drillDeep.group,
       spinner: drillDeep.spinner,
+      spinAxis: 'x',
       spinSpeed: 3.8,
       direction: 1,
       speedX: 0.74,
       baseY: -3.5,
-      baseZ: -2.8,
       bobAmp: 0.3,
       bobFreq: 0.68,
       phase: 4.4,
@@ -860,11 +813,11 @@ export function FloatingTools3D() {
     scene.add(wrench1);
     actors.push({
       root: wrench1,
+      spinAxis: 'x',
       spinSpeed: 0,
       direction: -1,
       speedX: 1.18,
       baseY: 2.8,
-      baseZ: -1.2,
       bobAmp: 0.4,
       bobFreq: 1.05,
       phase: 2.3,
@@ -881,11 +834,11 @@ export function FloatingTools3D() {
     scene.add(wrench2);
     actors.push({
       root: wrench2,
+      spinAxis: 'x',
       spinSpeed: 0,
       direction: 1,
       speedX: 1.24,
       baseY: -1.65,
-      baseZ: -1.8,
       bobAmp: 0.36,
       bobFreq: 0.9,
       phase: 5.2,
@@ -895,8 +848,8 @@ export function FloatingTools3D() {
       boundX: 13.8,
     });
 
-    // InstancedMesh: Floating Hex Nuts & Metallic Sparks (zero draw-call bloat)
-    const nutCount = 34;
+    // InstancedMesh: Floating Hex Hardware
+    const nutCount = 22;
     const nutGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.08, 6);
     const nutInstanced = new THREE.InstancedMesh(
       nutGeo,
@@ -907,14 +860,14 @@ export function FloatingTools3D() {
 
     const nutDummy = new THREE.Object3D();
     const nutData = Array.from({ length: nutCount }, (_, i) => ({
-      x: ((i / nutCount) * 26 - 13) + (Math.random() - 0.5) * 2,
+      x: (i / nutCount) * 26 - 13 + (Math.random() - 0.5) * 2,
       y: (Math.random() - 0.5) * 10,
       z: -5.5 + Math.random() * 6.5,
-      speed: 0.38 + Math.random() * 0.55,
+      speed: 0.38 + Math.random() * 0.5,
       dir: i % 2 === 0 ? 1 : -1,
       rotX: Math.random() * Math.PI,
       rotY: Math.random() * Math.PI,
-      scale: 0.65 + Math.random() * 0.75,
+      scale: 0.65 + Math.random() * 0.7,
     }));
 
     nutData.forEach((n, i) => {
@@ -931,30 +884,28 @@ export function FloatingTools3D() {
       renderer.compile(scene, camera);
     }
 
-    // Responsive sizing
+    let resizeTimer = 0;
     const onResize = () => {
-      if (!container) return;
-      width = container.clientWidth || window.innerWidth;
-      height = container.clientHeight || window.innerHeight;
-      camera.aspect = width / height;
-      // Pull camera slightly back on narrow mobile viewports so tools frame nicely
-      camera.position.z = width < 640 ? 16.5 : 13.5;
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (!container) return;
+        width = container.clientWidth || window.innerWidth;
+        height = container.clientHeight || window.innerHeight;
+        camera.aspect = width / height;
+        camera.position.z = width < 640 ? 16.5 : 13.5;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+      }, 120);
     };
-    onResize();
 
     const onPointerMove = (e: PointerEvent) => {
       _mouseTarget.x = (e.clientX / window.innerWidth - 0.5) * 2;
       _mouseTarget.y = -(e.clientY / window.innerHeight - 0.5) * 2;
     };
 
-    window.addEventListener('resize', onResize);
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-
-    // Animation loop (with software WebGL fence-sync pacing)
     let frameId = 0;
     let disposed = false;
+    let isTabHidden = document.hidden;
     const clock = new THREE.Clock();
 
     const afterDraw = (cb: () => void) => {
@@ -966,7 +917,7 @@ export function FloatingTools3D() {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       const poll = () => {
-        if (disposed) {
+        if (disposed || isTabHidden) {
           if (sync) gl.deleteSync(sync);
           return;
         }
@@ -981,13 +932,14 @@ export function FloatingTools3D() {
       frameId = window.setTimeout(poll, 5);
     };
 
+    const shouldAnimate = !reducedMotion && !saveData;
+
     const tick = () => {
-      if (disposed) return;
+      if (disposed || isTabHidden) return;
 
       const delta = Math.min(clock.getDelta(), 0.08);
       const elapsed = clock.getElapsedTime();
 
-      // Smooth exponential camera parallax following cursor
       _mouseCurrent.x = THREE.MathUtils.damp(
         _mouseCurrent.x,
         _mouseTarget.x,
@@ -1005,8 +957,7 @@ export function FloatingTools3D() {
       camera.position.y = 0.2 + _mouseCurrent.y * 0.55;
       camera.lookAt(0, 0, 0);
 
-      if (!reducedMotion) {
-        // Glide & tumble each 3D power tool across the viewport
+      if (shouldAnimate) {
         for (const a of actors) {
           a.root.position.x += a.direction * a.speedX * delta;
           if (a.direction === 1 && a.root.position.x > a.boundX) {
@@ -1022,18 +973,10 @@ export function FloatingTools3D() {
           a.root.rotation.z += a.rotSpeedZ * delta;
 
           if (a.spinner) {
-            // Drill chucks spin around local X, saw blades around local Z, grinder discs around local Y
-            if (a.spinSpeed === 5.0) {
-              a.spinner.rotation.y += a.spinSpeed * delta;
-            } else if (a.spinSpeed < 0) {
-              a.spinner.rotation.z += a.spinSpeed * delta;
-            } else {
-              a.spinner.rotation.x += a.spinSpeed * delta;
-            }
+            a.spinner.rotation[a.spinAxis] += a.spinSpeed * delta;
           }
         }
 
-        // Update instanced hex hardware
         for (let i = 0; i < nutCount; i++) {
           const n = nutData[i];
           n.x += n.dir * n.speed * delta;
@@ -1057,27 +1000,49 @@ export function FloatingTools3D() {
 
       renderer.render(scene, camera);
 
-      if (!reducedMotion) {
+      if (shouldAnimate) {
         if (isSoftwareGl) afterDraw(tick);
         else frameId = requestAnimationFrame(tick);
       }
     };
 
+    const onVisibilityChange = () => {
+      isTabHidden = document.hidden;
+      if (isTabHidden) {
+        cancelAnimationFrame(frameId);
+        clearTimeout(frameId);
+      } else if (shouldAnimate && !disposed) {
+        clock.getDelta(); // Reset elapsed delta so tools don't jump
+        tick();
+      }
+    };
+
+    window.addEventListener('resize', onResize, { passive: true });
+    if (!isMobile) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    // Draw first frame immediately and fade in smoothly
     tick();
+    setReady(true);
 
     return () => {
       disposed = true;
+      clearTimeout(resizeTimer);
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
 
-      // Dispose all GPU resources cleanly
+      const geometries = new Set<THREE.BufferGeometry>();
       scene.traverse((obj) => {
         if (obj instanceof THREE.Mesh || obj instanceof THREE.InstancedMesh) {
-          obj.geometry.dispose();
+          geometries.add(obj.geometry);
         }
       });
+      geometries.forEach((g) => g.dispose());
       Object.values(mats).forEach((m) => m.dispose());
       dewaltBadgeTex.dispose();
       knurlTex.dispose();
@@ -1094,7 +1059,11 @@ export function FloatingTools3D() {
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="fixed inset-0 z-0 pointer-events-none overflow-hidden"
+      className={`fixed inset-0 z-0 pointer-events-none overflow-hidden transition-opacity duration-700 ${
+        ready ? 'opacity-100' : 'opacity-0'
+      }`}
     />
   );
 }
+
+export default FloatingTools3D;

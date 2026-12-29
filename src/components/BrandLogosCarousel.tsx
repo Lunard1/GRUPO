@@ -72,7 +72,6 @@ const TOOL_BRANDS: ToolBrandItem[] = [
         className="w-[76px] sm:w-[86px] h-auto"
         aria-hidden="true"
       >
-        {/* Classic Bosch circular armature emblem */}
         <g transform="translate(60, 16)">
           <circle cx="0" cy="0" r="11.5" fill="none" stroke="currentColor" strokeWidth="2.3" />
           <path
@@ -112,7 +111,6 @@ const TOOL_BRANDS: ToolBrandItem[] = [
         className="w-[76px] sm:w-[88px] h-auto"
         aria-hidden="true"
       >
-        {/* Forged wrench icon bar */}
         <path
           d="M28 13 H92 M22 9.5 C19 11.2 19 14.8 22 16.5 L28 15 V11 Z M98 9.5 C101 11.2 101 14.8 98 16.5 L92 15 V11 Z"
           fill="currentColor"
@@ -145,7 +143,6 @@ const TOOL_BRANDS: ToolBrandItem[] = [
         className="w-[82px] sm:w-[94px] h-auto"
         aria-hidden="true"
       >
-        {/* Signature slanted parallelogram emblem */}
         <polygon
           points="16,10 124,10 116,40 8,40"
           fill="none"
@@ -245,32 +242,24 @@ const TOOL_BRANDS: ToolBrandItem[] = [
 
 const SEGMENT_COUNT = 8;
 const CYCLE_MS = 1900;
+const TRACK_SETS = [0, 1] as const;
 
 export function BrandLogosCarousel() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [progressStep, setProgressStep] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
 
-  // Drive the signature segmented pixel-bar timer inside the active tile
+  // Single lightweight interval per brand cycle (8x fewer React re-renders)
   useEffect(() => {
     if (isPaused) return;
 
-    const stepMs = Math.round(CYCLE_MS / SEGMENT_COUNT);
     const interval = window.setInterval(() => {
-      setProgressStep((prev) => {
-        if (prev >= SEGMENT_COUNT) {
-          setActiveIndex((idx) => (idx + 1) % TOOL_BRANDS.length);
-          return 1;
-        }
-        return prev + 1;
-      });
-    }, stepMs);
+      if (!document.hidden) {
+        setActiveIndex((idx) => (idx + 1) % TOOL_BRANDS.length);
+      }
+    }, CYCLE_MS);
 
     return () => clearInterval(interval);
   }, [isPaused]);
-
-  // Duplicate twice so translate3d(-50%, 0, 0) loops seamlessly without any jump
-  const trackSets = [0, 1];
 
   return (
     <div
@@ -283,7 +272,7 @@ export function BrandLogosCarousel() {
         onMouseLeave={() => setIsPaused(false)}
       >
         <div className="flex w-max animate-brands-marquee">
-          {trackSets.map((setIdx) => (
+          {TRACK_SETS.map((setIdx) => (
             <div
               key={setIdx}
               aria-hidden={setIdx === 1}
@@ -297,10 +286,7 @@ export function BrandLogosCarousel() {
                     type="button"
                     tabIndex={setIdx === 0 ? 0 : -1}
                     aria-label={brand.name}
-                    onClick={() => {
-                      setActiveIndex(idx);
-                      setProgressStep(1);
-                    }}
+                    onClick={() => setActiveIndex(idx)}
                     className={`relative w-[96px] h-[86px] sm:w-[114px] sm:h-[98px] rounded-2xl flex items-center justify-center shrink-0 transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6A1A] ${
                       isActive
                         ? '-translate-y-1.5 bg-[#191916] border border-[#EDECE8]/90 text-[#EDECE8] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.9),0_0_24px_-6px_rgba(255,106,26,0.3)]'
@@ -311,23 +297,25 @@ export function BrandLogosCarousel() {
                       {brand.renderLogo()}
                     </div>
 
-                    {/* Signature segmented bottom pixel progress bar from reference */}
+                    {/* Pure CSS segmented bottom pixel progress bar (zero JS re-render ticks) */}
                     {isActive && (
                       <div
+                        key={`ticks-${activeIndex}`}
                         aria-hidden="true"
                         className="absolute bottom-[5px] left-2.5 flex items-center gap-[3px]"
                       >
-                        {Array.from({ length: SEGMENT_COUNT }).map((_, segIdx) => {
-                          const lit = segIdx < progressStep;
-                          return (
-                            <span
-                              key={segIdx}
-                              className={`block w-[3px] h-[5px] rounded-[1px] transition-colors duration-150 ${
-                                lit ? 'bg-[#EDECE8]' : 'bg-[#EDECE8]/18'
-                              }`}
-                            />
-                          );
-                        })}
+                        {Array.from({ length: SEGMENT_COUNT }).map((_, segIdx) => (
+                          <span
+                            key={segIdx}
+                            style={{
+                              animationDelay: `${Math.round(
+                                (segIdx * CYCLE_MS) / SEGMENT_COUNT
+                              )}ms`,
+                              animationPlayState: isPaused ? 'paused' : 'running',
+                            }}
+                            className="brand-tick-segment block w-[3px] h-[5px] rounded-[1px]"
+                          />
+                        ))}
                       </div>
                     )}
                   </button>
