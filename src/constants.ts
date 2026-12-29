@@ -350,7 +350,7 @@ export const CATEGORIES: CategoryItem[] = [
 export const FAQ_LIST: FaqItem[] = [
   {
     question: 'Preciso pagar alguma mensalidade para entrar no grupo?',
-    answer: 'Não. O acesso ao grupo oficial do Cabra das Promos é 100% gratuito, sem cadastro de cartão e sem letras miúdas.',
+    answer: 'Não. O acesso ao grupo oficial Cabrinha das Ferramentas é 100% gratuito, sem cadastro de cartão e sem letras miúdas.',
   },
   {
     question: 'O grupo fica mandando centenas de mensagens e travando o celular?',

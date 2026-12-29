@@ -17,12 +17,12 @@ import mlPressureWasher from './assets/images/ml_pressure_washer_1795038037129.j
 import mlVonderToolkit from './assets/images/ml_vonder_toolkit_1795038036470.jpg';
 
 export const CABRA_IMAGES = {
-  officialLogo: '/assets/aistudio/CABRA_DAS_PROMOS_LOGO_MINIMALISTA_b2c67b6a.jpeg',
-  hero: '/assets/aistudio/CABRA_DAS_PROMOS_LOGO_MINIMALISTA_b2c67b6a.jpeg',
+  officialLogo: '/assets/aistudio/Gemini_Generated_Image_ifkrs5ifkrs5ifkr_83739ba1.jpeg',
+  hero: '/assets/aistudio/Gemini_Generated_Image_ifkrs5ifkrs5ifkr_83739ba1.jpeg',
   fallbackHero: cabraNovoLogo,
   deals: cabraDeals,
-  pixarHero: '/assets/aistudio/CABRA_DAS_PROMOS_LOGO_MINIMALISTA_b2c67b6a.jpeg',
-  pixarCircle: '/assets/aistudio/CABRA_DAS_PROMOS_LOGO_MINIMALISTA_b2c67b6a.jpeg',
+  pixarHero: '/assets/aistudio/Gemini_Generated_Image_ifkrs5ifkrs5ifkr_83739ba1.jpeg',
+  pixarCircle: '/assets/aistudio/Gemini_Generated_Image_ifkrs5ifkrs5ifkr_83739ba1.jpeg',
   legacyHero: cabraHero,
   legacyPixar: cabraPixarHero,
   legacyCircle: cabraPixarCircle,

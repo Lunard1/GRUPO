@@ -1,185 +1,134 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Barlow Condensed", sans-serif;
-  --font-sans: "Plus Jakarta Sans", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+}
+
+:root {
+  --bg: #0E0E0C;
+  --s1: #151513;
+  --s2: #1C1B18;
+  --line: #2A2925;
+  --fg: #EDECE8;
+  --mut: #A3A199;
+  --dim: #8C8A81;
+  --accent: #FF6A1A;
 }
 
 @layer base {
   html {
-    background-color: #09090B;
-    color: #F4F4F5;
+    background-color: var(--bg);
+    color: var(--fg);
     font-family: var(--font-sans);
+    overflow-x: clip;
   }
 
-  /* Optical compensation for crisp dark-mode legibility */
   body {
-    letter-spacing: 0.005em;
+    letter-spacing: -0.005em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 }
 
 @layer utilities {
-  /* Fast, deep tactile pulse for primary WhatsApp CTA */
-  @keyframes whatsapp-pulse {
-    0%, 100% {
-      transform: scale(1);
-      box-shadow:
-        0 0 0 0 rgba(245, 158, 11, 0.72),
-        0 14px 32px -6px rgba(245, 158, 11, 0.45);
-    }
-    50% {
-      transform: scale(1.045);
-      box-shadow:
-        0 0 0 20px rgba(245, 158, 11, 0),
-        0 24px 48px -4px rgba(245, 158, 11, 0.72),
-        0 0 36px 2px rgba(245, 158, 11, 0.35);
-    }
+  /* Primary Vibrant Orange Action Button */
+  .btn-orange-primary {
+    position: relative;
+    overflow: hidden;
+    background-color: #FF6A1A;
+    color: #0E0E0C;
+    border: 1px solid rgba(255, 168, 118, 0.35);
+    box-shadow:
+      0 12px 30px -8px rgba(255, 106, 26, 0.48),
+      inset 0 1px 0 rgba(255, 224, 200, 0.42);
   }
 
-  @keyframes whatsapp-pulse-mobile {
-    0%, 100% {
-      transform: scale(1);
-      box-shadow:
-        0 0 0 0 rgba(245, 158, 11, 0.72),
-        0 12px 26px -6px rgba(245, 158, 11, 0.45);
-    }
-    50% {
-      transform: scale(1.022);
-      box-shadow:
-        0 0 0 14px rgba(245, 158, 11, 0),
-        0 20px 38px -4px rgba(245, 158, 11, 0.72),
-        0 0 28px 2px rgba(245, 158, 11, 0.35);
-    }
+  .btn-orange-primary:hover {
+    background-color: #FF7B33;
+    border-color: rgba(255, 198, 162, 0.55);
+    box-shadow:
+      0 16px 38px -6px rgba(255, 106, 26, 0.65),
+      inset 0 1px 0 rgba(255, 236, 220, 0.55);
   }
 
-  @keyframes whatsapp-emerald-pulse {
-    0%, 100% {
-      transform: scale(1);
-      box-shadow:
-        0 0 0 0 rgba(16, 185, 129, 0.65),
-        0 14px 30px -6px rgba(16, 185, 129, 0.4);
-    }
-    50% {
-      transform: scale(1.04);
-      box-shadow:
-        0 0 0 18px rgba(16, 185, 129, 0),
-        0 22px 44px -4px rgba(16, 185, 129, 0.65);
-    }
-  }
-
-  @keyframes shimmer-sweep {
+  /* Subtle diagonal light sheen sweeping across primary CTAs */
+  @keyframes orange-shimmer-sweep {
     0% {
-      transform: translateX(-140%) skewX(-18deg);
+      transform: translateX(-140%) skewX(-22deg);
     }
-    45%, 100% {
-      transform: translateX(220%) skewX(-18deg);
-    }
-  }
-
-  @keyframes caliper-cw {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
+    40%, 100% {
+      transform: translateX(270%) skewX(-22deg);
     }
   }
 
-  @keyframes caliper-ccw {
-    from {
-      transform: rotate(360deg);
+  .btn-orange-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 44%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.36) 50%,
+      transparent 100%
+    );
+    animation: orange-shimmer-sweep 3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    pointer-events: none;
+  }
+
+  /* Tactile orange pulse calibrated for desktop and mobile */
+  @keyframes orange-cta-pulse {
+    0%, 100% {
+      transform: scale(1);
+      box-shadow:
+        0 0 0 0 rgba(255, 106, 26, 0.58),
+        0 12px 28px -8px rgba(255, 106, 26, 0.45);
     }
-    to {
-      transform: rotate(0deg);
+    50% {
+      transform: scale(1.028);
+      box-shadow:
+        0 0 0 15px rgba(255, 106, 26, 0),
+        0 18px 40px -6px rgba(255, 106, 26, 0.65);
     }
   }
 
-  @keyframes rim-sweep {
-    from {
-      transform: rotate(0deg);
+  @keyframes orange-cta-pulse-mobile {
+    0%, 100% {
+      transform: scale(1);
+      box-shadow:
+        0 0 0 0 rgba(255, 106, 26, 0.52),
+        0 10px 22px -6px rgba(255, 106, 26, 0.42);
     }
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  @keyframes sonar-expand {
-    0% {
-      transform: scale(0.92);
-      opacity: 0.45;
-    }
-    100% {
-      transform: scale(1.26);
-      opacity: 0;
+    50% {
+      transform: scale(1.015);
+      box-shadow:
+        0 0 0 11px rgba(255, 106, 26, 0),
+        0 14px 30px -6px rgba(255, 106, 26, 0.58);
     }
   }
 
-  .animate-whatsapp-pulse {
-    animation: whatsapp-pulse 1.3s cubic-bezier(0.25, 0.9, 0.35, 1) infinite;
+  .animate-orange-pulse {
+    animation: orange-cta-pulse 2s cubic-bezier(0.25, 0.9, 0.35, 1) infinite;
     transform-origin: center center;
     will-change: transform, box-shadow;
   }
 
   @media (max-width: 639px) {
-    .animate-whatsapp-pulse {
-      animation-name: whatsapp-pulse-mobile;
+    .animate-orange-pulse {
+      animation-name: orange-cta-pulse-mobile;
     }
   }
 
-  .animate-whatsapp-emerald-pulse {
-    animation: whatsapp-emerald-pulse 1.35s cubic-bezier(0.25, 0.9, 0.35, 1) infinite;
-    transform-origin: center center;
-    will-change: transform, box-shadow;
+  /* Subtle editorial dot-grid background texture echoing tech editorial hubs */
+  .editorial-grid-bg {
+    background-image: radial-gradient(rgba(237, 236, 232, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
 
-  .animate-caliper-cw {
-    animation: caliper-cw 48s linear infinite;
-    will-change: transform;
-  }
-
-  .animate-caliper-ccw {
-    animation: caliper-ccw 32s linear infinite;
-    will-change: transform;
-  }
-
-  .animate-rim-sweep {
-    animation: rim-sweep 9s linear infinite;
-    will-change: transform;
-  }
-
-  .animate-sonar-1 {
-    animation: sonar-expand 4.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-    will-change: transform, opacity;
-  }
-
-  .animate-sonar-2 {
-    animation: sonar-expand 4.4s cubic-bezier(0.16, 1, 0.3, 1) infinite 2.2s;
-    will-change: transform, opacity;
-  }
-
-  .shimmer-effect {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .shimmer-effect::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    width: 55%;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.35) 50%,
-      transparent 100%
-    );
-    animation: shimmer-sweep 2.8s ease-in-out infinite;
-    pointer-events: none;
-  }
-
+  /* Continuous horizontal marquee for Mercado Livre products */
   @keyframes ml-carousel-scroll {
     0% {
       transform: translate3d(0, 0, 0);
@@ -219,21 +168,68 @@
     );
   }
 
+  /* Subtle continuous vertical alert feed ticker inside Bento card */
+  @keyframes ticker-scroll-x {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    100% {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  .animate-ticker-x {
+    animation: ticker-scroll-x 18s linear infinite;
+    will-change: transform;
+  }
+
+  /* Radar equalizer wave bars for 24h Monitoring tile */
+  @keyframes radar-bar {
+    0%, 100% {
+      transform: scaleY(0.32);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  .animate-radar-bar {
+    animation: radar-bar 1.35s ease-in-out infinite;
+    transform-origin: bottom center;
+    will-change: transform;
+  }
+
+  /* Continuous horizontal marquee for Tool Brand Logos strip */
+  @keyframes brands-carousel-scroll {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    100% {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  .animate-brands-marquee {
+    animation: brands-carousel-scroll 14s linear infinite;
+    will-change: transform;
+  }
+
+  .brands-marquee-wrapper:hover .animate-brands-marquee {
+    animation-play-state: paused;
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-whatsapp-pulse,
-  .animate-whatsapp-emerald-pulse,
-  .animate-caliper-cw,
-  .animate-caliper-ccw,
-  .animate-rim-sweep,
-  .animate-sonar-1,
-  .animate-sonar-2,
+  .animate-orange-pulse,
+  .btn-orange-shimmer::after,
   .animate-ml-marquee,
-  .shimmer-effect::after {
+  .animate-brands-marquee,
+  .animate-ticker-x,
+  .animate-radar-bar {
     animation: none !important;
   }
 }
